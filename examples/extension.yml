@@ -1,0 +1,42 @@
+name: ExtensionBridge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Store operation after a successful build
+        type: choice
+        options: [dry-run, verify, upload, stage, submit]
+        default: dry-run
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: lakshitha1629/ExtensionBridge@v1
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode != 'dry-run'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: chrome-web-store
+    concurrency: chrome-web-store
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: extensionbridge
+      - uses: lakshitha1629/ExtensionBridge@v1
+        with:
+          mode: ${{ inputs.mode }}
+          package: extension.zip
+          publisher-id: ${{ vars.CWS_PUBLISHER_ID }}
+          item-id: ${{ vars.CWS_ITEM_ID }}
+          client-id: ${{ secrets.CWS_CLIENT_ID }}
+          client-secret: ${{ secrets.CWS_CLIENT_SECRET }}
+          refresh-token: ${{ secrets.CWS_REFRESH_TOKEN }}

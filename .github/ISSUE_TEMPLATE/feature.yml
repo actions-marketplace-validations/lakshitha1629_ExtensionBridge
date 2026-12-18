@@ -1,0 +1,14 @@
+name: Feature request
+description: Suggest an improvement to ExtensionBridge
+body:
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: Use fictional examples and omit account details, private URLs and secrets.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How should ExtensionBridge help?
+    validations:
+      required: true
