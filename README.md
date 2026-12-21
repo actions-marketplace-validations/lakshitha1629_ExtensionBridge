@@ -81,6 +81,17 @@ Use an Ubuntu runner. For an npm or pnpm build, commit one matching lockfile in 
 
 After a build, detection checks `dist`, `.output/chrome-mv3`, `build/chrome-mv3-prod` and `build`. Without a build, it checks the project root and `public`. For other toolchains, build in a previous step and set `build-command: none` with an explicit output folder. Only include files intended for distribution.
 
+## Skip versions already packaged
+
+Use the [version tracking workflow](https://github.com/lakshitha1629/ExtensionBridge/blob/main/examples/track-versions.yml) instead of the quick start for one ZIP per version. This example uses the main branch of the Action. Pin a reviewed commit containing this feature before production use. The original v1.0.0 release predates tracking.
+
+1. Use a full checkout with `fetch-depth: 0`. Set `version-tag-prefix: extensionbridge/v` on the build step. Give each project its own prefix and matching tag path in the record job.
+2. For an existing package, tag its original commit once with a name such as `extensionbridge/v1.2.3`. Without matching tags, the first build is allowed.
+3. Increase the numeric manifest version and the version in `package.json` together. The Action checks the root or public manifest when present, then verifies the built manifest before packaging.
+4. After artifact upload, a separate job records the version with a Git tag. Only that job needs write access. Keep the workflow serialized and protect release tags.
+
+An equal or lower version returns `VERSION_NOT_NEWER` without building or uploading a ZIP. Gate downstream jobs on `PACKAGE_READY`. Tags track package creation, not store approval. They outlive temporary artifacts, so retain a copy of each ZIP. For manual verification or rebuilding an expired artifact, run the original quick start without the prefix.
+
 ## Publish from GitHub
 
 1. Create the initial listing through the Developer Dashboard. Increase the numeric `version` in the packaged manifest for each update.
