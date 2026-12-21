@@ -1,0 +1,41 @@
+name: Package new versions
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: extensionbridge-packaging
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.zip.outputs.version }}
+      state: ${{ steps.zip.outputs.state }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: lakshitha1629/ExtensionBridge@main
+        id: zip
+        with:
+          version-tag-prefix: extensionbridge/v
+  record:
+    needs: package
+    if: needs.package.outputs.state == 'PACKAGE_READY'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Record the uploaded version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,3}$ ]] || exit 1
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/extensionbridge/v$VERSION" -f sha="$GITHUB_SHA"

@@ -4,6 +4,9 @@ branding:
   icon: package
   color: purple
 inputs:
+  version-tag-prefix:
+    description: Skip builds at or below the newest matching Git tag. Requires checkout with fetch-depth 0.
+    default: ''
   mode:
     description: dry-run, verify, upload, submit, or stage
     default: dry-run
@@ -38,10 +41,10 @@ inputs:
 outputs:
   state:
     description: Deployment or provider state
-    value: ${{ steps.publish.outputs.state }}
+    value: ${{ steps.build.outputs.state || steps.publish.outputs.state }}
   version:
     description: Validated package version
-    value: ${{ steps.publish.outputs.version }}
+    value: ${{ steps.build.outputs.version || steps.publish.outputs.version }}
   sha256:
     description: Validated package SHA-256
     value: ${{ steps.publish.outputs.sha256 }}
@@ -63,7 +66,9 @@ runs:
         PROJECT: ${{ inputs.working-directory }}
         SCRIPT: ${{ inputs.build-command }}
         OUTPUT: ${{ inputs.output-directory }}
+        VERSION_TAG_PREFIX: ${{ inputs.version-tag-prefix }}
     - name: Run Chrome Web Store publisher
+      if: steps.build.outputs.state != 'VERSION_NOT_NEWER'
       id: publish
       shell: bash
       run: node "$GITHUB_ACTION_PATH/packages/publisher-action/run.ts"
